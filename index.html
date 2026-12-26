@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pegue os Brigadeiros</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #fff0f5;
+    color: #4a2410;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+  }
+  h1 { margin: 0 0 8px; color: #c2185b; text-align: center; }
+  p { margin: 0 0 16px; text-align: center; }
+  .placar {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-weight: bold;
+    margin-bottom: 16px;
+  }
+  .placar span { color: #c2185b; }
+  #area {
+    position: relative;
+    width: min(720px, 100%);
+    height: 420px;
+    background: #ffe4ee;
+    border: 3px solid #8b4513;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  #brigadeiro {
+    position: absolute;
+    width: 72px;
+    height: 72px;
+    border: none;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #a9714b, #5c2e12 70%);
+    box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.25), 0 4px 8px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    display: none;
+    padding: 0;
+  }
+  #brigadeiro::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    border-radius: 50%;
+    background-image:
+      radial-gradient(circle, #ff8fb8 2px, transparent 3px),
+      radial-gradient(circle, #ffffff 2px, transparent 3px),
+      radial-gradient(circle, #ffd166 2px, transparent 3px);
+    background-size: 18px 18px, 22px 22px, 26px 26px;
+    background-position: 0 0, 8px 10px, 14px 4px;
+  }
+  #mensagem {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 1.25rem;
+    font-weight: bold;
+    padding: 24px;
+  }
+  button.acao {
+    margin-top: 16px;
+    background: #c2185b;
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 28px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  button.acao:hover { background: #8b4513; }
+  button.acao:disabled { background: #c9a0ae; cursor: default; }
+</style>
+</head>
+<body>
+  <h1>Pegue os Brigadeiros</h1>
+  <p>Clique nos brigadeiros que aparecem na área rosa. Você tem 30 segundos.</p>
+  <div class="placar">
+    <div>Pontos: <span id="pontos">0</span></div>
+    <div>Tempo: <span id="tempo">30</span>s</div>
+    <div>Recorde: <span id="recorde">0</span></div>
+  </div>
+  <div id="area">
+    <div id="mensagem">Clique em Começar para jogar.</div>
+    <button id="brigadeiro" type="button" aria-label="Pegar brigadeiro"></button>
+  </div>
+  <button id="comecar" class="acao" type="button">Começar</button>
+<script>
+  const area = document.getElementById('area');
+  const brigadeiro = document.getElementById('brigadeiro');
+  const mensagem = document.getElementById('mensagem');
+  const comecar = document.getElementById('comecar');
+  const pontosEl = document.getElementById('pontos');
+  const tempoEl = document.getElementById('tempo');
+  const recordeEl = document.getElementById('recorde');
+  const CHAVE = 'pegue-os-brigadeiros-recorde';
+  let pontos = 0;
+  let tempo = 30;
+  let jogando = false;
+  let relogio = null;
+  let recorde = Number(localStorage.getItem(CHAVE)) || 0;
+  recordeEl.textContent = recorde;
+
+  function mover() {
+    const maxX = area.clientWidth - brigadeiro.offsetWidth;
+    const maxY = area.clientHeight - brigadeiro.offsetHeight;
+    brigadeiro.style.left = Math.random() * Math.max(maxX, 0) + 'px';
+    brigadeiro.style.top = Math.random() * Math.max(maxY, 0) + 'px';
+  }
+
+  function atualizar() {
+    pontosEl.textContent = pontos;
+    tempoEl.textContent = tempo;
+    recordeEl.textContent = recorde;
+  }
+
+  function terminar() {
+    jogando = false;
+    clearInterval(relogio);
+    brigadeiro.style.display = 'none';
+    if (pontos > recorde) {
+      recorde = pontos;
+      localStorage.setItem(CHAVE, String(recorde));
+    }
+    atualizar();
+    mensagem.textContent = 'Fim do jogo. Você pegou ' + pontos + ' brigadeiro(s). Recorde: ' + recorde + '.';
+    mensagem.style.display = 'flex';
+    comecar.disabled = false;
+    comecar.textContent = 'Jogar de novo';
+  }
+
+  function iniciar() {
+    pontos = 0;
+    tempo = 30;
+    jogando = true;
+    atualizar();
+    mensagem.style.display = 'none';
+    brigadeiro.style.display = 'block';
+    comecar.disabled = true;
+    mover();
+    clearInterval(relogio);
+    relogio = setInterval(function () {
+      tempo -= 1;
+      atualizar();
+      if (tempo <= 0) terminar();
+    }, 1000);
+  }
+
+  brigadeiro.addEventListener('click', function () {
+    if (!jogando) return;
+    pontos += 1;
+    atualizar();
+    mover();
+  });
+  comecar.addEventListener('click', iniciar);
+</script>
+</body>
+</html>
